@@ -27,7 +27,7 @@ This repository automatically builds the latest version of [CoreProtect](https:/
     *   Clones the repository.
     *   Patches `pom.xml` to set the branch to `development`.
     *   Builds the JAR using Maven.
-    *   Creates a new GitHub Release with the tag `build-<commit-hash>`.
+    *   Creates a new GitHub Release with the tag `build-<date>-<time>-<commit-hash>` (UTC), so the newest build is listed first.
     *   Uploads the `coreprotect.jar`.
     *   **Cleanup**: Automatically deletes old releases to keep only the 5 most recent ones.
 

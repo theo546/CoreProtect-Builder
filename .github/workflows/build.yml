@@ -24,8 +24,10 @@ jobs:
           echo "Short SHA: $SHORT_SHA"
           
           # Check if a release for this specific SHA already exists
-          if gh release view "build-$SHORT_SHA" --repo ${{ github.repository }} > /dev/null 2>&1; then
-            echo "Release build-$SHORT_SHA already exists. Skipping build."
+          # Tags look like "build-<date>-<time>-<sha>" (older ones: "build-<sha>")
+          EXISTING_RELEASE=$(gh release list --limit 100 --repo ${{ github.repository }} --json tagName --jq "[.[].tagName | select(startswith(\"build-\") and endswith(\"-$SHORT_SHA\"))] | .[0] // \"\"")
+          if [ -n "$EXISTING_RELEASE" ]; then
+            echo "Release $EXISTING_RELEASE already exists. Skipping build."
             echo "exists=true" >> $GITHUB_OUTPUT
             exit 0
           fi
@@ -41,8 +43,8 @@ jobs:
             exit 0
           else
             echo "Found previous release: $LATEST_RELEASE"
-            # Extract SHA from tag "build-xxxxxxx"
-            PREV_SHA=${LATEST_RELEASE#build-}
+            # Extract SHA from the end of the tag
+            PREV_SHA=${LATEST_RELEASE##*-}
             echo "Previous SHA: $PREV_SHA"
             
             # Clone upstream to check diff
@@ -100,7 +102,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "build-${{ steps.check.outputs.short_sha }}" coreprotect.jar --repo ${{ github.repository }} \
+          # All tags point to the same commit, so GitHub orders releases by tag name.
+          # Putting the build date first keeps the newest build on top.
+          TAG="build-$(date -u +%Y%m%d-%H%M)-${{ steps.check.outputs.short_sha }}"
+          gh release create "$TAG" coreprotect.jar --repo ${{ github.repository }} \
             --title "CoreProtect Build ${{ steps.check.outputs.short_sha }}" \
             --notes "Automated build of PlayPro/CoreProtect@${{ steps.check.outputs.sha }}" \
             --prerelease
